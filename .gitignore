@@ -1,0 +1,6 @@
+# Claude local files
+.claude/*.local.*
+
+# Build artifacts
+*.obj
+*.exe

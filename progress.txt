@@ -1,0 +1,119 @@
+# Win32 Snake Game - Progress Log
+
+## Session 1: Initial Implementation (Complete)
+
+### Date: 2026-01-27
+
+### Summary
+Implemented the complete Win32 Snake game in a single session, covering all 23 tasks
+across 10 phases as outlined in plan.md.
+
+### What Was Done
+
+1. **Created main.cpp** (~550 lines)
+   - Complete, self-contained implementation
+   - All features from spec.md implemented
+   - Compiles cleanly with MSVC (/W4, no warnings)
+
+2. **Completed All Phases:**
+   - Phase 1: Window setup with double-buffering
+   - Phase 2: Data structures (enums, Point, Game struct)
+   - Phase 3: Game initialization and food spawning
+   - Phase 4: Keyboard input (arrows, WASD, P/Space, R)
+   - Phase 5: Game timer and update loop with difficulty progression
+   - Phase 6: Wall and self-collision detection
+   - Phase 7: All rendering (menu, game, pause overlay, game over)
+   - Phase 8: Audio using Beep() API
+   - Phase 9: Full integration including window focus handling
+   - Phase 10: Compilation verified
+
+### Technical Notes
+
+**Color Constants:**
+- Changed from `constexpr COLORREF` with RGB() macro to `#define` with hex values
+- Renamed from `COLOR_*` to `CLR_*` to avoid conflict with Windows COLOR_BACKGROUND
+- Colors are in BGR format (0x00BBGGRR) as Windows expects
+
+**Compilation:**
+- Use: `cl /EHsc /W4 /O2 main.cpp user32.lib gdi32.lib winmm.lib /Fe:snake.exe`
+- On Git Bash, use: `cmd //c "cl /EHsc /W4 /O2 ..."` to avoid path conversion issues
+
+**Architecture:**
+- Single Game struct holds all state globally
+- Double-buffered rendering via memory DC and BitBlt
+- Timer-based game loop using SetTimer/WM_TIMER
+- Buffered input (nextDirection) prevents 180-degree turns within a single tick
+
+### Known Issues / Future Improvements
+
+1. **Beep() is synchronous** - causes brief pauses during gameplay
+   - Could replace with PlaySound() and SND_ASYNC for smoother audio
+
+2. **No high score persistence** - as per spec, this is session-only
+
+3. **Manual testing required** - the test checklist in plan.md Task 10.1 needs
+   a human to verify gameplay
+
+### Files in Project
+```
+win32-snake/
+  spec.md        - Game specification
+  plan.md        - Implementation plan (all tasks marked complete)
+  main.cpp       - Complete game implementation
+  build.bat      - Build script for Windows
+  build_spec.md  - Build documentation (flags, libraries explained)
+  progress.txt   - This file
+  snake.exe      - Compiled executable (after build)
+  main.obj       - Compiler intermediate (after build)
+```
+
+### How to Build
+```cmd
+cl /EHsc /W4 /O2 main.cpp user32.lib gdi32.lib winmm.lib /Fe:snake.exe
+```
+
+### How to Play
+- Run snake.exe
+- Press any key to start from menu
+- Arrow keys or WASD to move
+- P or Space to pause
+- R to restart after game over
+- Collect red food for 10 points
+- Golden food gives 2x multiplier for 5 seconds
+- Speed increases as snake grows
+
+---
+
+## Session 2: Input Queue for Fast Turns
+
+### Summary
+Added input buffering to allow fast sequential turns (e.g., Left then Down in quick succession).
+
+### Problem
+Previously, only one `nextDirection` was stored. If you pressed Left then Down quickly before
+a game tick, the Down would overwrite Left and only the Down turn would happen.
+
+### Solution
+Implemented a 2-slot input queue:
+- `inputQueue[2]` - stores up to 2 pending direction changes
+- `inputQueueCount` - tracks how many inputs are queued
+- `QueueDirection()` - adds direction to queue with validation
+- `GetEffectiveDirection()` - returns direction after all queued inputs
+- `IsOpposite()` - helper to check for 180-degree turns
+
+### How It Works
+1. When you press a direction key, it's added to the queue (if valid)
+2. Validation checks against the *last queued direction* (not current direction)
+   - This allows: Right -> press Up -> press Left (valid: Left is not opposite of Up)
+3. Each game tick pops one direction from the front of the queue
+4. Queue holds max 2 inputs (enough for any corner maneuver)
+
+### Files Changed
+- `main.cpp` - Added input queue to Game struct, QueueDirection() function, updated
+  WM_KEYDOWN and UpdateGame()
+
+---
+
+### Next Steps
+- Run the game and verify all test cases in plan.md Task 10.1
+- Fix any bugs discovered during manual testing
